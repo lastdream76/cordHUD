@@ -36,4 +36,4 @@ CoordsHUD is a highly customizable and lightweight Minecraft Fabric client-side 
 
 ## License
 
-This project is licensed under the [CC0 1.0 Universal License](./LICENSE). Feel free to modify and distribute it as you see fit!
+This project is licensed under the [MIT License](./LICENSE). Feel free to modify and distribute it as you see fit!

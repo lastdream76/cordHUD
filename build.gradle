@@ -5,10 +5,6 @@ plugins {
 version = project.mod_version
 group = project.maven_group
 
-base {
-	version = "3.5.0"
-}
-
 repositories {
 }
 
