@@ -1,0 +1,13 @@
+{
+  "required": true,
+  "package": "com.lastdream.coordshud.mixins",
+  "compatibilityLevel": "JAVA_21",
+
+  "client": [
+    "OptionsScreenMixin"
+  ],
+
+  "injectors": {
+    "defaultRequire": 1
+  }
+}

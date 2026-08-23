@@ -1,0 +1,23 @@
+{
+  "schemaVersion": 1,
+  "id": "coordshud",
+  "version": "1.0.0",
+  "name": "Coords HUD",
+  "icon": "icon.png",
+
+  "entrypoints": {
+    "client": [
+      "com.lastdream.coordshud.CoordsHud"
+    ]
+  },
+
+  "mixins": [
+    "mixins.json"
+  ],
+
+  "depends": {
+    "fabricloader": ">=0.15.0",
+    "minecraft": "1.21.11",
+    "fabric-api": "*"
+  }
+}
