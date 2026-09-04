@@ -120,7 +120,7 @@ public class CoordsHud implements ClientModInitializer {
             context.getMatrices().translate(x, y);
             context.getMatrices().scale(scale, scale);
 
-            context.fill(0, 0, CoordsHudConfig.HUD_WIDTH, CoordsHudConfig.HUD_HEIGHT, 0xAA000000);
+            context.fill(0, 0, CoordsHudConfig.HUD_WIDTH, CoordsHudConfig.HUD_HEIGHT, CoordsHudConfig.getBackgroundColor(0x000000));
 
             if (CoordsHudConfig.showCoords) {
                 context.drawText(client.textRenderer,

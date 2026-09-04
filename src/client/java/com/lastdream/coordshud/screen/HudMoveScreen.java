@@ -50,7 +50,7 @@ public class HudMoveScreen extends Screen {
         context.getMatrices().translate(CoordsHudConfig.hudX, CoordsHudConfig.hudY);
         context.getMatrices().scale(scale, scale);
 
-        context.fill(0, 0, CoordsHudConfig.HUD_WIDTH, CoordsHudConfig.HUD_HEIGHT, 0xAA00FF00);
+        context.fill(0, 0, CoordsHudConfig.HUD_WIDTH, CoordsHudConfig.HUD_HEIGHT, CoordsHudConfig.getBackgroundColor(0x00FF00));
         context.drawText(
                 MinecraftClient.getInstance().textRenderer,
                 Text.literal("Drag with LMB"),

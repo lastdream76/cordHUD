@@ -16,6 +16,7 @@ public class CoordsHudConfig {
     public static final float DEFAULT_GUI_SCALE = 1.0f;
     public static final int HUD_WIDTH = 160;
     public static final int HUD_HEIGHT = 90;
+    public static final int DEFAULT_BACKGROUND_OPACITY = 170;
     public static final float MIN_GUI_SCALE = 0.5f;
     public static final float MAX_GUI_SCALE = 3.0f;
     public static final float GUI_SCALE_STEP = 0.1f;
@@ -31,6 +32,7 @@ public class CoordsHudConfig {
     public static int hudX = DEFAULT_HUD_X;
     public static int hudY = DEFAULT_HUD_Y;
     public static float guiScale = DEFAULT_GUI_SCALE;
+    public static int backgroundOpacity = DEFAULT_BACKGROUND_OPACITY;
 
     private static final Gson GSON = new GsonBuilder().setPrettyPrinting().create();
 
@@ -60,6 +62,14 @@ public class CoordsHudConfig {
         guiScale = DEFAULT_GUI_SCALE;
     }
 
+    public static void setBackgroundOpacity(int opacity) {
+        backgroundOpacity = Math.max(0, Math.min(255, opacity));
+    }
+
+    public static int getBackgroundColor(int rgb) {
+        return (backgroundOpacity << 24) | (rgb & 0x00FFFFFF);
+    }
+
     private static Path getConfigPath() {
         return FabricLoader.getInstance().getConfigDir().resolve("coordshud.json");
     }
@@ -80,6 +90,7 @@ public class CoordsHudConfig {
                 data.showAngle = showAngle;
                 data.showTime = showTime;
                 data.guiScale = guiScale;
+                data.backgroundOpacity = backgroundOpacity;
                 data.enableZoom = enableZoom;
 
                 GSON.toJson(data, writer);
@@ -109,6 +120,7 @@ public class CoordsHudConfig {
                 showAngle = data.showAngle;
                 showTime = data.showTime;
                 setGuiScale(data.guiScale);
+                setBackgroundOpacity(data.backgroundOpacity);
                 enableZoom = data.enableZoom;
             }
         } catch (Exception e) {
@@ -127,6 +139,7 @@ public class CoordsHudConfig {
         boolean showAngle = true;
         boolean showTime = true;
         float guiScale = DEFAULT_GUI_SCALE;
+        int backgroundOpacity = DEFAULT_BACKGROUND_OPACITY;
         boolean enableZoom = true;
     }
 }

@@ -5,6 +5,7 @@ import net.minecraft.client.MinecraftClient;
 import net.minecraft.client.gui.widget.TextFieldWidget;
 import net.minecraft.client.gui.screen.Screen;
 import net.minecraft.client.gui.widget.ButtonWidget;
+import net.minecraft.client.gui.widget.SliderWidget;
 import net.minecraft.text.Text;
 
 public class ConfigScreen extends Screen {
@@ -12,6 +13,7 @@ public class ConfigScreen extends Screen {
     private static final int BUTTON_WIDTH = 200;
     private static final int BUTTON_HEIGHT = 20;
     private TextFieldWidget scaleField;
+    private SliderWidget opacitySlider;
 
     public ConfigScreen() {
         super(Text.literal("CoordsHUD Settings"));
@@ -20,7 +22,7 @@ public class ConfigScreen extends Screen {
     @Override
     protected void init() {
 
-        int y = Math.max(20, this.height / 6);
+        int y = Math.max(8, this.height / 10 - 24);
 
         addToggle("Coords: " + (CoordsHudConfig.showCoords ? "ON" : "OFF"), () -> CoordsHudConfig.showCoords = !CoordsHudConfig.showCoords, y);
         y += 24;
@@ -72,6 +74,33 @@ public class ConfigScreen extends Screen {
                     clearAndInit();
                 }
         ).dimensions(this.width / 2 + 50, y, 50, BUTTON_HEIGHT).build());
+        y += 30;
+
+        opacitySlider = new SliderWidget(
+                this.width / 2 - 100,
+                y,
+                BUTTON_WIDTH,
+                BUTTON_HEIGHT,
+                Text.literal("Background opacity"),
+                CoordsHudConfig.backgroundOpacity / 255.0
+        ) {
+            @Override
+            protected void updateMessage() {
+                int percent = (int) Math.round(this.value * 100.0);
+                this.setMessage(Text.literal("Background opacity: " + percent + "%"));
+            }
+
+            @Override
+            protected void applyValue() {
+                CoordsHudConfig.setBackgroundOpacity((int) Math.round(this.value * 255.0));
+                CoordsHudConfig.save();
+            }
+
+            {
+                updateMessage();
+            }
+        };
+        addDrawableChild(opacitySlider);
         y += 30;
 
         addDrawableChild(ButtonWidget.builder(
