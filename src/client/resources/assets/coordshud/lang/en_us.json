@@ -1,4 +1,6 @@
 {
   "key.coordshud.toggle": "Toggle Coords HUD",
+  "key.coordshud.zoom": "Zoom",
+  "key.coordshud.copy_coordinates": "Copy coordinates",
   "category.coordshud": "Coords HUD"
 }

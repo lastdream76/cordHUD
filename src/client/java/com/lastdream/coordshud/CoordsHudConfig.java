@@ -8,66 +8,65 @@ import java.io.Reader;
 import java.io.Writer;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.util.EnumMap;
+import java.util.HashMap;
+import java.util.Map;
 
 public class CoordsHudConfig {
 
     public static final int DEFAULT_HUD_X = 10;
     public static final int DEFAULT_HUD_Y = 20;
     public static final float DEFAULT_GUI_SCALE = 1.0f;
-    public static final int HUD_WIDTH = 160;
-    public static final int HUD_HEIGHT = 90;
     public static final int DEFAULT_BACKGROUND_OPACITY = 170;
     public static final float MIN_GUI_SCALE = 0.5f;
     public static final float MAX_GUI_SCALE = 3.0f;
-    public static final float GUI_SCALE_STEP = 0.1f;
 
-    public static boolean showCoords = true;
-    public static boolean showFacing = true;
-    public static boolean showBiome = true;
-    public static boolean showSpeed = true;
-    public static boolean showAngle = true;
-    public static boolean showTime = true;
     public static boolean enableZoom = true;
 
-    public static int hudX = DEFAULT_HUD_X;
-    public static int hudY = DEFAULT_HUD_Y;
-    public static float guiScale = DEFAULT_GUI_SCALE;
-    public static int backgroundOpacity = DEFAULT_BACKGROUND_OPACITY;
-
     private static final Gson GSON = new GsonBuilder().setPrettyPrinting().create();
+    private static final EnumMap<HudModule, ModuleSettings> MODULE_SETTINGS = new EnumMap<>(HudModule.class);
 
-    public static int getScaledHudWidth() {
-        return Math.round(HUD_WIDTH * guiScale);
+    static {
+        resetLayout();
     }
 
-    public static int getScaledHudHeight() {
-        return Math.round(HUD_HEIGHT * guiScale);
+    public static ModuleSettings getModuleSettings(HudModule module) {
+        return MODULE_SETTINGS.computeIfAbsent(module, CoordsHudConfig::createDefaultSettings);
     }
 
-    public static void increaseScale() {
-        setGuiScale(guiScale + GUI_SCALE_STEP);
+    public static boolean isModuleEnabled(HudModule module) {
+        return getModuleSettings(module).enabled;
     }
 
-    public static void decreaseScale() {
-        setGuiScale(guiScale - GUI_SCALE_STEP);
+    public static void setModuleEnabled(HudModule module, boolean enabled) {
+        getModuleSettings(module).enabled = enabled;
     }
 
-    public static void setGuiScale(float scale) {
-        guiScale = Math.round(Math.max(MIN_GUI_SCALE, Math.min(MAX_GUI_SCALE, scale)) * 10.0f) / 10.0f;
+    public static void setModuleScale(HudModule module, float scale) {
+        getModuleSettings(module).scale = clampScale(scale);
+    }
+
+    public static void setModulePosition(HudModule module, int x, int y) {
+        ModuleSettings settings = getModuleSettings(module);
+        settings.x = Math.max(0, x);
+        settings.y = Math.max(0, y);
     }
 
     public static void resetLayout() {
-        hudX = DEFAULT_HUD_X;
-        hudY = DEFAULT_HUD_Y;
-        guiScale = DEFAULT_GUI_SCALE;
+        for (HudModule module : HudModule.values()) {
+            ModuleSettings settings = getModuleSettings(module);
+            settings.x = module.defaultX();
+            settings.y = module.defaultY();
+            settings.scale = DEFAULT_GUI_SCALE;
+        }
     }
 
-    public static void setBackgroundOpacity(int opacity) {
-        backgroundOpacity = Math.max(0, Math.min(255, opacity));
+    public static void setModuleOpacity(HudModule module, int opacity) {
+        getModuleSettings(module).opacity = clampOpacity(opacity);
     }
 
-    public static int getBackgroundColor(int rgb) {
-        return (backgroundOpacity << 24) | (rgb & 0x00FFFFFF);
+    public static int getBackgroundColor(int rgb, int opacity) {
+        return (clampOpacity(opacity) << 24) | (rgb & 0x00FFFFFF);
     }
 
     private static Path getConfigPath() {
@@ -81,16 +80,10 @@ public class CoordsHudConfig {
 
             try (Writer writer = Files.newBufferedWriter(path)) {
                 ConfigData data = new ConfigData();
-                data.hudX = hudX;
-                data.hudY = hudY;
-                data.showCoords = showCoords;
-                data.showFacing = showFacing;
-                data.showBiome = showBiome;
-                data.showSpeed = showSpeed;
-                data.showAngle = showAngle;
-                data.showTime = showTime;
-                data.guiScale = guiScale;
-                data.backgroundOpacity = backgroundOpacity;
+                data.modules = new HashMap<>();
+                for (HudModule module : HudModule.values()) {
+                    data.modules.put(module.name(), getModuleSettings(module));
+                }
                 data.enableZoom = enableZoom;
 
                 GSON.toJson(data, writer);
@@ -111,22 +104,78 @@ public class CoordsHudConfig {
         try (Reader reader = Files.newBufferedReader(path)) {
             ConfigData data = GSON.fromJson(reader, ConfigData.class);
             if (data != null) {
-                hudX = data.hudX;
-                hudY = data.hudY;
-                showCoords = data.showCoords;
-                showFacing = data.showFacing;
-                showBiome = data.showBiome;
-                showSpeed = data.showSpeed;
-                showAngle = data.showAngle;
-                showTime = data.showTime;
-                setGuiScale(data.guiScale);
-                setBackgroundOpacity(data.backgroundOpacity);
                 enableZoom = data.enableZoom;
+
+                if (data.modules == null || data.modules.isEmpty()) {
+                    loadLegacySettings(data);
+                } else {
+                    resetLayout();
+                    for (HudModule module : HudModule.values()) {
+                        ModuleSettings saved = data.modules.get(module.name());
+                        if (saved != null) {
+                            ModuleSettings settings = getModuleSettings(module);
+                            settings.enabled = saved.enabled;
+                            settings.x = Math.max(0, saved.x);
+                            settings.y = Math.max(0, saved.y);
+                            settings.scale = clampScale(saved.scale);
+                            settings.opacity = clampOpacity(
+                                    saved.opacity < 0 ? data.backgroundOpacity : saved.opacity
+                            );
+                        }
+                    }
+                }
             }
         } catch (Exception e) {
             System.err.println("Failed to load CoordsHUD config, using defaults.");
             e.printStackTrace();
         }
+    }
+
+    private static void loadLegacySettings(ConfigData data) {
+        float legacyScale = clampScale(data.guiScale);
+        int legacyX = Math.max(0, data.hudX);
+        int legacyY = Math.max(0, data.hudY);
+        for (HudModule module : HudModule.values()) {
+            ModuleSettings settings = getModuleSettings(module);
+            settings.x = legacyX;
+            settings.y = legacyY + module.ordinal() * 18;
+            settings.scale = legacyScale;
+            settings.opacity = clampOpacity(data.backgroundOpacity);
+        }
+        getModuleSettings(HudModule.COORDS).enabled = data.showCoords;
+        getModuleSettings(HudModule.FACING).enabled = data.showFacing;
+        getModuleSettings(HudModule.BIOME).enabled = data.showBiome;
+        getModuleSettings(HudModule.SPEED).enabled = data.showSpeed;
+        getModuleSettings(HudModule.ANGLE).enabled = data.showAngle;
+        getModuleSettings(HudModule.TIME).enabled = data.showTime;
+    }
+
+    private static ModuleSettings createDefaultSettings(HudModule module) {
+        ModuleSettings settings = new ModuleSettings();
+        settings.x = module.defaultX();
+        settings.y = module.defaultY();
+        settings.scale = DEFAULT_GUI_SCALE;
+        settings.opacity = DEFAULT_BACKGROUND_OPACITY;
+        return settings;
+    }
+
+    private static float clampScale(float scale) {
+        if (!Float.isFinite(scale)) {
+            return DEFAULT_GUI_SCALE;
+        }
+        return Math.round(Math.max(MIN_GUI_SCALE, Math.min(MAX_GUI_SCALE, scale)) * 10.0f) / 10.0f;
+    }
+
+    private static int clampOpacity(int opacity) {
+        return Math.max(0, Math.min(255, opacity));
+    }
+
+    public static final class ModuleSettings {
+        public int x = DEFAULT_HUD_X;
+        public int y = DEFAULT_HUD_Y;
+        public float scale = DEFAULT_GUI_SCALE;
+        public boolean enabled = true;
+        public int opacity = -1;
     }
 
     private static class ConfigData {
@@ -141,5 +190,6 @@ public class CoordsHudConfig {
         float guiScale = DEFAULT_GUI_SCALE;
         int backgroundOpacity = DEFAULT_BACKGROUND_OPACITY;
         boolean enableZoom = true;
+        Map<String, ModuleSettings> modules;
     }
 }

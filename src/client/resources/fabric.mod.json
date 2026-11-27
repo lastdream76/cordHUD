@@ -1,7 +1,7 @@
 {
   "schemaVersion": 1,
   "id": "coordshud",
-  "version": "1.0.0",
+  "version": "${version}",
   "name": "Coords HUD",
   "icon": "icon.png",
 
